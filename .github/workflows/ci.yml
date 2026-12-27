@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run lint
+      - run: bun test
+      - run: bun run build
+      # The package promises plain Node: load what was built without Bun
+      - run: node -e "import('./dist/index.js').then((m) => { if (!m.FiaLiClient || !m.verifyToken) process.exit(1); })"
+
+  # A tag puts the package into a release, so it can be installed by its address
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      # The install address in the README names the version, so that lock files of people stay true
+      - run: grep -q "download/$GITHUB_REF_NAME/fia-li-sdk.tgz" README.md
+      - run: bun run build && npm pack --ignore-scripts && mv fia-li-sdk-*.tgz fia-li-sdk.tgz
+      - run: gh release create "$GITHUB_REF_NAME" fia-li-sdk.tgz --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
