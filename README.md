@@ -1,7 +1,7 @@
 # @fia-li/sdk
 
 [![CI](https://github.com/fia-li/sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/fia-li/sdk/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/fia-li/sdk?color=ff5b93)](https://github.com/fia-li/sdk/releases)
+[![npm](https://img.shields.io/npm/v/@fia-li/sdk?color=ff5b93)](https://www.npmjs.com/package/@fia-li/sdk)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-3da639)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3da639)](LICENSE)
@@ -15,9 +15,9 @@
 TypeScript client for [Fia Li](https://fia.li): sign people in with their Fia Li account, verify their tokens on your server and call the API. The site fia.li runs on this same package.
 
 ```bash
-npm install https://github.com/fia-li/sdk/releases/download/v2.0.0/fia-li-sdk.tgz
+npm install @fia-li/sdk
 # or
-bun add https://github.com/fia-li/sdk/releases/download/v2.0.0/fia-li-sdk.tgz
+bun add @fia-li/sdk
 ```
 
 Works in Node 20+, Bun and Cloudflare Workers, without dependencies. The code runs in browsers too, but the API answers only pages of fia.li and services in its row, so call it from your server. The package is an ES module; `require('@fia-li/sdk')` works from Node 22.12.
@@ -405,9 +405,9 @@ try {
 Клиент [Fia Li](https://fia.li) на TypeScript: вход людей через их аккаунт Fia Li, проверка токенов на твоём сервере и вызовы API. На этом же пакете работает сам сайт fia.li.
 
 ```bash
-npm install https://github.com/fia-li/sdk/releases/download/v2.0.0/fia-li-sdk.tgz
+npm install @fia-li/sdk
 # или
-bun add https://github.com/fia-li/sdk/releases/download/v2.0.0/fia-li-sdk.tgz
+bun add @fia-li/sdk
 ```
 
 Работает в Node 20+, Bun и Cloudflare Workers, зависимостей нет. В браузере код тоже запустится, но API отвечает только страницам fia.li и сервисам из ряда, поэтому вызывай его со своего сервера. Все методы описаны выше в английской части, а подробные руководства на русском лежат на сайте:
