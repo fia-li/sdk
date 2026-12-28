@@ -414,10 +414,10 @@ bun add @fia-li/sdk
 
 | Что нужно | Где читать |
 |---|---|
-| Кнопка «Войти через Fia Li» с пустой папки | [Быстрый старт](https://fia.li/ru/docs/quickstart.html) |
-| Все методы, режимы клиента и ошибки | [SDK](https://fia.li/ru/docs/sdk.html) |
-| Проверка токена на своём сервере | [Проверка токена](https://fia.li/ru/docs/verify-tokens.html) |
-| Свой сервис и лимиты по тарифам | [Лимиты и манифест](https://fia.li/ru/docs/limits.html) |
+| Кнопка «Войти через Fia Li» с пустой папки | [Быстрый старт](https://fia.li/ru/docs/quickstart) |
+| Все методы, режимы клиента и ошибки | [SDK](https://fia.li/ru/docs/sdk) |
+| Проверка токена на своём сервере | [Проверка токена](https://fia.li/ru/docs/verify-tokens) |
+| Свой сервис и лимиты по тарифам | [Лимиты и манифест](https://fia.li/ru/docs/limits) |
 
 Личный ключ для своих скриптов:
 
