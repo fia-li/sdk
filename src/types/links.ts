@@ -3,8 +3,10 @@ import type { LimitUsage, PageQuery, RenewedLimitUsage } from './common.js';
 export interface Link {
   id: string;
   userId: string;
-  /** The ending: r.fia.li/<slug> */
+  /** The ending of the short address */
   slug: string;
+  /** The whole short address, ready to share */
+  shortUrl: string;
   targetUrl: string;
   title: string | null;
   enabled: boolean;
@@ -21,6 +23,8 @@ export interface ListedLink extends Link {
 }
 
 export interface LinkPage {
+  /** What short addresses begin with, like `r.fia.li` */
+  domain: string;
   items: ListedLink[];
   total: number;
   page: number;
@@ -46,7 +50,7 @@ export interface UpdateLinkInput {
 }
 
 export interface LinkAnalytics {
-  redirect: Pick<Link, 'id' | 'slug' | 'title' | 'targetUrl' | 'createdAt'>;
+  redirect: Pick<Link, 'id' | 'slug' | 'shortUrl' | 'title' | 'targetUrl' | 'createdAt'>;
   /** How many days of clicks your plan keeps; -1: all of them */
   retentionDays: number;
   since: string;

@@ -1,6 +1,6 @@
 {
   "name": "@fia-li/sdk",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "description": "Typed API client for Fia Li: sign-in for your app, email masks, short links and notes",
   "keywords": ["fia-li", "oauth2", "pkce", "sign-in", "email-masks", "short-links", "api-client", "typescript"],
   "homepage": "https://fia.li/docs",
