@@ -55,6 +55,32 @@ export interface PersonalKey {
   createdAt: string;
 }
 
+/* --- Where I am signed in --- */
+
+export interface OpenSession {
+  id: string;
+  userAgent: string | null;
+  /** Two letters, by the address of the network */
+  country: string | null;
+  city: string | null;
+  createdAt: string;
+  /** To a quarter of an hour */
+  lastUsedAt: string;
+  /** The one that asks */
+  current: boolean;
+}
+
+export interface SignIn {
+  id: string;
+  userAgent: string | null;
+  /** Known only of successful ones, like the city */
+  country: string | null;
+  city: string | null;
+  success: boolean;
+  failureReason: 'invalid_credentials' | 'invalid_2fa' | 'email_not_verified' | 'ip_blocked' | (string & {}) | null;
+  createdAt: string;
+}
+
 /* --- Input types --- */
 
 export interface RegisterInput {

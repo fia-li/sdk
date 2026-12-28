@@ -5,7 +5,7 @@
 import { fromBase64, segment, toBase64, toBase64Url } from '../encoding.js';
 import { SdkError, SdkErrorCode } from '../errors.js';
 import type { HttpClient } from '../http.js';
-import type { CreateNoteOptions, CreatedNote } from '../types/index.js';
+import type { CreateNoteOptions, CreatedNote, NotesUsage } from '../types/index.js';
 
 const IV_BYTES = 12;
 const LINK = /\/s\/([^/?#]+)#([\w-]{43})$/;
@@ -51,6 +51,11 @@ export class NotesModule {
     } catch (cause) {
       throw new SdkError(SdkErrorCode.VALIDATION_ERROR, 'The key in the link does not fit. The note is burnt', 0, undefined, { cause });
     }
+  }
+
+  /** How many notes you have made today, beside the limit of your plan */
+  async getUsage(): Promise<NotesUsage> {
+    return this.http.get<NotesUsage>(`${this.http.siteUrl}/api/tainik/usage`);
   }
 
   private get path(): string {

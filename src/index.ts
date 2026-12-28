@@ -23,7 +23,7 @@ export type { SdkErrorCodeValue } from './errors.js';
 export type * from './types/index.js';
 
 /* Modules */
-export { AuthModule, TwoFactorModule, PersonalKeysModule } from './modules/auth.js';
+export { AuthModule, TwoFactorModule, PersonalKeysModule, SessionsModule } from './modules/auth.js';
 export { MailModule } from './modules/mail.js';
 export { BillingModule } from './modules/billing.js';
 export { UserModule } from './modules/user.js';

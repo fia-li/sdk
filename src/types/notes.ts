@@ -1,3 +1,5 @@
+import type { RenewedLimitUsage } from './common.js';
+
 export interface CreateNoteOptions {
   /** Hours an unread note lives (default: 24). A plan may allow less, see `ttlHours` of the result */
   ttlHours?: number;
@@ -9,4 +11,9 @@ export interface CreatedNote {
   link: string;
   ttlHours: number;
   expiresAt: string;
+}
+
+export interface NotesUsage {
+  /** Notes made today */
+  notes: RenewedLimitUsage;
 }

@@ -42,6 +42,13 @@ describe('links', () => {
     expect(new Set(seen.map((r) => r.auth))).toEqual(new Set(['Bearer jwt']));
   });
 
+  it('tell how much of the plan is used', async () => {
+    const usage = { links: { used: 3, limit: 50 }, clicks: { used: 120, limit: -1, resetsAt: '2027-01-01T00:00:00.000Z' } };
+    answer = () => Response.json(usage);
+    expect(await fia.links.getUsage()).toEqual(usage);
+    expect(seen).toMatchObject([{ method: 'GET', url: 'https://fia.li/api/redirects/usage', auth: 'Bearer jwt' }]);
+  });
+
   it('errors keep the message and get a code by the status', async () => {
     const cases = [[401, 2005], [403, 1002], [404, 1003], [409, 1004], [422, 1004], [429, 1005], [503, 1007], [500, 1006]] as const;
     for (const [status, code] of cases) {
@@ -92,6 +99,13 @@ describe('notes', () => {
     answer = () => Response.json({ ciphertext });
     expect(await fia.notes.open(`https://fia.li/s/${id}#${key}`)).toBe(text);
     expect(seen).toMatchObject([{ method: 'POST', url: `https://fia.li/api/tainik/notes/${id}/reveal`, body: undefined }]);
+  });
+
+  it('tell how many are made today', async () => {
+    const usage = { notes: { used: 2, limit: 10, resetsAt: '2026-12-29T00:00:00.000Z' } };
+    answer = () => Response.json(usage);
+    expect(await fia.notes.getUsage()).toEqual(usage);
+    expect(seen).toMatchObject([{ method: 'GET', url: 'https://fia.li/api/tainik/usage', auth: 'Bearer jwt' }]);
   });
 
   it('a cut link does not burn the note', async () => {

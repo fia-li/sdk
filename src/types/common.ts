@@ -36,3 +36,15 @@ export interface ListResponse<T> {
 export interface MessageResponse {
   message: string;
 }
+
+export interface LimitUsage {
+  used: number;
+  /** What your plan allows; -1: no limit */
+  limit: number;
+}
+
+/** A limit that begins anew */
+export interface RenewedLimitUsage extends LimitUsage {
+  /** ISO 8601, UTC */
+  resetsAt: string;
+}

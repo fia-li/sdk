@@ -262,6 +262,8 @@ const me = await client.request<{ email: string }>('GET', '/me');
 
 ## Modules
 
+`getUsage()` of `mail`, `links` and `notes` tells how much of your plan is used: `{ used, limit, resetsAt }`. `limit` is -1 when there is none, and `resetsAt` is the time in UTC when the count begins anew (the number of links has no such time).
+
 ### auth
 
 | Method | Purpose |
@@ -284,6 +286,14 @@ const me = await client.request<{ email: string }>('GET', '/me');
 | `verify(input)` | Confirm the code and enable 2FA |
 | `disable(input)` | Disable 2FA |
 
+### auth.sessions
+
+| Method | Purpose |
+|---|---|
+| `list()` | Where you are signed in to Fia Li: `{ items: [{ id, userAgent, country, city, createdAt, lastUsedAt, current }] }` |
+| `end(id)` | Sign that browser out at once |
+| `history({ page?, limit? })` | Sign-ins and failed tries of the last 90 days: `{ items, total }` |
+
 ### auth.keys
 
 | Method | Purpose |
@@ -301,6 +311,7 @@ const me = await client.request<{ email: string }>('GET', '/me');
 | `update(id, { targetUrl?, title?, enabled?, expiresAt? })` | Change a link. The ending stays |
 | `delete(id)` | Delete a link |
 | `analytics(id)` | People and clicks by day, sites they came from, countries and devices; robots apart |
+| `getUsage()` | `{ links, clicks }`: links you have, clicks this month |
 
 ### notes
 
@@ -309,6 +320,7 @@ const me = await client.request<{ email: string }>('GET', '/me');
 | `create(text, { ttlHours? })` | Encrypt a text and get `{ id, link, ttlHours, expiresAt }`, 24 hours by default |
 | `exists(link)` | Is the note still there. Does not burn it |
 | `open(link)` | Read the note. It burns |
+| `getUsage()` | `{ notes }`: notes made today |
 
 The text is encrypted before it is sent, and the key exists only in the `link`: Fia Li cannot read the note or show the link again. A link without its key is refused before the note is touched.
 
@@ -319,6 +331,7 @@ The text is encrypted before it is sent, and the key exists only in the `link`: 
 | `listMailboxes(query?)`, `getMailbox(id)` | Read masks |
 | `createMailbox(input)`, `updateMailbox(id, input)`, `deleteMailbox(id)` | Manage masks |
 | `getMailboxStats(id, days?)` | Statistics, 30 days by default |
+| `getUsage()` | `{ forwards, replies, waiting, undelivered }`: letters to you and answers through masks today, how many wait to be sent, how many never arrived in 30 days |
 | `listForwardAddresses()`, `addForwardAddress(input)`, `deleteForwardAddress(id)` | Manage forwarding addresses |
 | `resendForwardAddressVerification(id)`, `confirmForwardAddress(token)` | Verify a forwarding address |
 | `listFilters(mailboxId)`, `createFilter(mailboxId, input)` | Filters of a mask |

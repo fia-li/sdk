@@ -224,6 +224,14 @@ describe('SDK Modules', () => {
       expect(req.method).toBe('GET');
     });
 
+    it('getUsage — GET /mail/usage', async () => {
+      const today = { used: 12, limit: 50, resetsAt: '2026-12-29T00:00:00.000Z' };
+      const usage = { forwards: today, replies: { ...today, used: 0 }, waiting: 2, undelivered: 1 };
+      mockFetch.mockImplementation(() => Promise.resolve(apiSuccess(usage)));
+      expect(await client.mail.getUsage()).toEqual(usage);
+      expect(lastCall()).toMatchObject({ url: 'https://api.test/mail/usage', method: 'GET' });
+    });
+
     it('createMailbox — POST /mail/mailboxes', async () => {
       await client.mail.createMailbox({ mask: 'hello', forwardTo: 'a@b.c' } as any);
       const req = lastCall();
@@ -473,6 +481,9 @@ describe('SDK Modules', () => {
     await client.auth.keys.list();
     await client.auth.keys.create('backup');
     await client.auth.keys.revoke('k/1');
+    await client.auth.sessions.list();
+    await client.auth.sessions.end('s/1');
+    await client.auth.sessions.history({ page: 2, limit: 20 });
     await client.user.requestDeletion();
     await client.user.confirmDeletion('123456');
     await client.oauth.revoke({ token: 'rt', ...credentials });
@@ -481,6 +492,9 @@ describe('SDK Modules', () => {
       ['GET', '/auth/keys', undefined],
       ['POST', '/auth/keys', { name: 'backup' }],
       ['DELETE', '/auth/keys/k%2F1', undefined],
+      ['GET', '/auth/sessions', undefined],
+      ['DELETE', '/auth/sessions/s%2F1', undefined],
+      ['GET', '/auth/sign-ins', undefined],
       ['POST', '/me/deletion', undefined],
       ['POST', '/me/deletion/confirm', { code: '123456' }],
       ['POST', '/auth/oauth/revoke', { token: 'rt', ...credentials }],

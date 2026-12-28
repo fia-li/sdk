@@ -24,6 +24,10 @@ import type {
   EmailNotVerifiedResponse,
   ListResponse,
   PersonalKey,
+  PageQuery,
+  PaginatedResponse,
+  OpenSession,
+  SignIn,
 } from '../types/index.js';
 
 export class TwoFactorModule {
@@ -61,13 +65,35 @@ export class PersonalKeysModule {
   }
 }
 
+/** Where I am signed in to Fia Li. Like the keys, only with a normal sign-in */
+export class SessionsModule {
+  constructor(private readonly http: HttpClient) {}
+
+  /** The one that asks is first. Apps are not here: see `oauth.listConnectedApps()` */
+  async list(): Promise<ListResponse<OpenSession>> {
+    return this.http.get<ListResponse<OpenSession>>('/auth/sessions');
+  }
+
+  /** That browser is signed out at once */
+  async end(id: string): Promise<MessageResponse> {
+    return this.http.delete<MessageResponse>(`/auth/sessions/${segment(id)}`);
+  }
+
+  /** Sign-ins and failed tries of the last 90 days, the newest first */
+  async history(query?: PageQuery): Promise<PaginatedResponse<SignIn>> {
+    return this.http.get<PaginatedResponse<SignIn>>('/auth/sign-ins', query as Record<string, unknown>);
+  }
+}
+
 export class AuthModule {
   readonly twoFactor: TwoFactorModule;
   readonly keys: PersonalKeysModule;
+  readonly sessions: SessionsModule;
 
   constructor(private readonly http: HttpClient) {
     this.twoFactor = new TwoFactorModule(http);
     this.keys = new PersonalKeysModule(http);
+    this.sessions = new SessionsModule(http);
   }
 
   async register(input: RegisterInput): Promise<RegisterResponse | WebAuthResponse> {

@@ -1,4 +1,4 @@
-import type { PageQuery } from './common.js';
+import type { LimitUsage, PageQuery, RenewedLimitUsage } from './common.js';
 
 export interface Link {
   id: string;
@@ -66,4 +66,10 @@ export interface LinkAnalytics {
 export interface LinkOpenings {
   total: number;
   visitors: number;
+}
+
+export interface LinksUsage {
+  links: LimitUsage;
+  /** All openings of this month, robots and link previews too */
+  clicks: RenewedLimitUsage;
 }

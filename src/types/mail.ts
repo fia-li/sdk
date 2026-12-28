@@ -1,4 +1,4 @@
-import type { PageQuery } from './common.js';
+import type { PageQuery, RenewedLimitUsage } from './common.js';
 
 export interface Mailbox {
   id: string;
@@ -118,4 +118,14 @@ export interface MailboxStats {
   topDomains: Array<{ domain: string; hits: number; blocked: boolean }>;
   distinctDomains: number;
   leak: { suspected: boolean; newDomains: Array<{ domain: string; firstSeen: string }> };
+}
+
+export interface MailUsage {
+  /** Letters to you today. Your answers have the same limit and are counted apart */
+  forwards: RenewedLimitUsage;
+  replies: RenewedLimitUsage;
+  /** Letters and answers that wait to be sent right now */
+  waiting: number;
+  /** Letters and answers of the last 30 days that never reached the receiver */
+  undelivered: number;
 }

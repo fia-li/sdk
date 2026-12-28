@@ -1,6 +1,6 @@
 import { segment } from '../encoding.js';
 import type { HttpClient } from '../http.js';
-import type { CreateLinkInput, Link, LinkAnalytics, LinkPage, ListLinksQuery, UpdateLinkInput } from '../types/index.js';
+import type { CreateLinkInput, Link, LinkAnalytics, LinkPage, LinksUsage, ListLinksQuery, UpdateLinkInput } from '../types/index.js';
 
 export class LinksModule {
   constructor(private readonly http: HttpClient) {}
@@ -31,6 +31,11 @@ export class LinksModule {
   /** Clicks by day, sites people came from and countries */
   async analytics(id: string): Promise<LinkAnalytics> {
     return this.http.get<LinkAnalytics>(`${this.one(id)}/analytics`);
+  }
+
+  /** How many links you have and how many clicks this month, beside the limits of your plan */
+  async getUsage(): Promise<LinksUsage> {
+    return this.http.get<LinksUsage>(`${this.path}/usage`);
   }
 
   private get path(): string {

@@ -19,10 +19,16 @@ import type {
   AddForwardAddressInput,
   ConfirmForwardAddressResult,
   MailboxStats,
+  MailUsage,
 } from '../types/index.js';
 
 export class MailModule {
   constructor(private readonly http: HttpClient) {}
+
+  /** Letters to you and answers through your masks today, beside the limits of your plan, and how many wait or were never delivered */
+  async getUsage(): Promise<MailUsage> {
+    return this.http.get<MailUsage>('/mail/usage');
+  }
 
   /* --- Mailboxes --- */
 

@@ -7,6 +7,8 @@ export type {
   ListResponse,
   MessageResponse,
   ValidationErrorDetails,
+  LimitUsage,
+  RenewedLimitUsage,
 } from './common.js';
 
 export type {
@@ -35,6 +37,8 @@ export type {
   WebTwoFactorSetupRequiredResponse,
   WebLoginResponse,
   PersonalKey,
+  OpenSession,
+  SignIn,
 } from './auth.js';
 
 export type {
@@ -54,6 +58,7 @@ export type {
   ConfirmForwardAddressResult,
   MailStatusCounts,
   MailboxStats,
+  MailUsage,
 } from './mail.js';
 
 export type {
@@ -104,11 +109,13 @@ export type {
   LinkAnalytics,
   LinkOpenings,
   ListedLink,
+  LinksUsage,
 } from './links.js';
 
 export type {
   CreateNoteOptions,
   CreatedNote,
+  NotesUsage,
 } from './notes.js';
 
 export type {

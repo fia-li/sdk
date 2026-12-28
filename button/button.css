@@ -33,6 +33,8 @@
   flex: none;
   width: 1.65em;
   height: 1.15em;
+  /* A page may colour the ::before of all its links */
+  color: inherit;
   background: var(--_logo);
   -webkit-mask: var(--_mask);
   mask: var(--_mask);
