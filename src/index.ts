@@ -6,6 +6,8 @@ export type { FiaLiClientOptions } from './client.js';
 export type { AuthMode, HttpMethod, RequestOptions } from './http.js';
 
 /* Sign-in with Fia Li (server side) */
+export { createLogin } from './login.js';
+export type { Login, LoginOptions, LoginResult, LoginUser } from './login.js';
 export { createSignIn } from './sign-in.js';
 export type { CreateSignInOptions, SignIn } from './sign-in.js';
 

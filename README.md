@@ -33,48 +33,35 @@ A signed-in Fia Li user can create an app with `client.oauth.createUserApp({ nam
 Your app receives a user id that is different in every app, so two apps cannot match their users. It does not receive the user's email: the `email` scope is only available to apps approved by an administrator.
 
 ```typescript
-import { FiaLiClient, createSignIn, verifyToken } from '@fia-li/sdk';
+import { createLogin } from '@fia-li/sdk';
 
-const clientId = process.env.FIALI_CLIENT_ID!;
-const clientSecret = process.env.FIALI_CLIENT_SECRET!;
-const redirectUri = 'https://app.example.com/callback';
+const login = createLogin({
+  clientId: process.env.FIALI_CLIENT_ID!,
+  clientSecret: process.env.FIALI_CLIENT_SECRET!,
+  redirectUri: 'https://app.example.com/callback',
+});
 
-/* `session` is your own server-side storage, bound to this browser */
-interface Session { state?: string; codeVerifier?: string }
-
-export async function login(session: Session): Promise<Response> {
-  const { url, state, codeVerifier } = await createSignIn({ clientId, redirectUri });
-  session.state = state;
-  session.codeVerifier = codeVerifier;
-  return Response.redirect(url, 303);
-}
-
-export async function callback(request: Request, session: Session) {
-  const query = new URL(request.url).searchParams;
-  const { state, codeVerifier } = session;
-  delete session.state;
-  delete session.codeVerifier;
-  if (!state || !codeVerifier || query.get('state') !== state) throw new Error('This sign-in link is no longer valid');
-
-  /* ?error=access_denied: the person pressed "No" */
-  const code = query.get('code');
-  if (!code) return null;
-
-  const tokens = await new FiaLiClient().oauth.token({
-    grant_type: 'authorization_code',
-    code,
-    redirect_uri: redirectUri,
-    client_id: clientId,
-    client_secret: clientSecret,
-    code_verifier: codeVerifier,
-  });
-
-  const { sub } = await verifyToken(tokens.access_token, { audience: clientId });
-  return { userId: sub, refreshToken: tokens.refresh_token };
+/* Works wherever there are Request and Response: Bun, Deno, Workers, most frameworks */
+export async function handle(request: Request): Promise<Response | undefined> {
+  const { pathname } = new URL(request.url);
+  if (pathname === '/login') return login.start('/welcome');
+  /* From a form: a link could be opened by any picture on your pages */
+  if (pathname === '/logout' && request.method === 'POST') return login.end(request);
+  if (pathname === '/callback') {
+    const result = await login.finish(request);
+    /* The response starts the session and leads to /welcome. result.user.id is the person */
+    return result.ok ? result.response : new Response(`Not signed in: ${result.reason}`, { status: 400 });
+  }
+  const user = await login.user(request);
+  if (!user) return new Response('<a href="/login">Sign in with Fia Li</a>', { headers: { 'content-type': 'text/html' } });
 }
 ```
 
-`createSignIn` makes a random `state` and a PKCE verifier, and asks for the `profile` scope unless you pass another `scope`.
+`createLogin` checks that the person comes back in the same browser, exchanges the code and keeps the session in an encrypted cookie for 7 days, so there is nothing to store. There is no list of sessions either: if you must be able to end one from afar, keep your own and take only `user` from `finish`. The client secret encrypts the cookies unless you pass a `secret` of 32 random characters or more: replace a leaked key on your server at once.
+
+### By hand
+
+`createSignIn({ clientId, redirectUri })` returns `url`, `state` and `codeVerifier`. Keep the last two tied to this browser, send the person to `url`, and when they come back compare `state`, exchange the `code` with `client.oauth.token` and check the token with `verifyToken`.
 
 The code can be used once and expires after 10 minutes. To get a new access token, call `client.oauth.token` with `grant_type: 'refresh_token'`, `refresh_token`, `client_id` and `client_secret`. Each refresh returns a new refresh token; store it in place of the old one. To sign the person out of your app, call `client.oauth.revoke` with the refresh token as `token`.
 
