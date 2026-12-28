@@ -1,13 +1,13 @@
 {
   "name": "@fia-li/sdk",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Typed API client for Fia Li: sign-in for your app, email masks, short links and notes",
   "keywords": ["fia-li", "oauth2", "pkce", "sign-in", "email-masks", "short-links", "api-client", "typescript"],
   "homepage": "https://fia.li/docs",
   "repository": { "type": "git", "url": "git+https://github.com/fia-li/sdk.git" },
   "license": "MIT",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": ["*.css"],
   "engines": { "node": ">=20" },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -15,9 +15,10 @@
     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
     "./types": { "types": "./dist/types/index.d.ts", "default": "./dist/types/index.js" },
     "./utils": { "types": "./dist/utils/index.d.ts", "default": "./dist/utils/index.js" },
+    "./button.css": "./button/button.css",
     "./package.json": "./package.json"
   },
-  "files": ["dist"],
+  "files": ["dist", "button"],
   "scripts": {
     "clean": "bun -e \"await import('node:fs/promises').then((fs) => fs.rm('dist', { recursive: true, force: true }))\"",
     "build": "bun run clean && tsc -p tsconfig.build.json",

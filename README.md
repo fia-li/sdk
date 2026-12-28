@@ -59,6 +59,16 @@ export async function handle(request: Request): Promise<Response | undefined> {
 
 `createLogin` checks that the person comes back in the same browser, exchanges the code and keeps the session in an encrypted cookie for 7 days, so there is nothing to store. There is no list of sessions either: if you must be able to end one from afar, keep your own and take only `user` from `finish`. The client secret encrypts the cookies unless you pass a `secret` of 32 random characters or more: replace a leaked key on your server at once.
 
+### The button
+
+```html
+<link rel="stylesheet" href="https://fia.li/widget/button.css">
+
+<a class="fiali-button" data-theme="light" href="/login">Sign in with Fia Li</a>
+```
+
+One class on an ordinary link, no scripts. The same file is in the package: `import '@fia-li/sdk/button.css'`. Pick a look and fit it to your site [in the docs](https://fia.li/docs/sign-in-button).
+
 ### By hand
 
 `createSignIn({ clientId, redirectUri })` returns `url`, `state` and `codeVerifier`. Keep the last two tied to this browser, send the person to `url`, and when they come back compare `state`, exchange the `code` with `client.oauth.token` and check the token with `verifyToken`.
