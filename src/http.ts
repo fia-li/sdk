@@ -12,6 +12,7 @@ export interface HttpClientOptions {
   key?: string;
   timeout?: number;
   mode?: AuthMode;
+  language?: string;
   onTokenExpired?: () => Promise<string>;
 }
 
@@ -48,6 +49,7 @@ export class HttpClient {
   private readonly _siteUrl: string | undefined;
   private readonly timeout: number;
   private readonly _mode: AuthMode;
+  private readonly language: string | undefined;
   private readonly onTokenExpired: (() => Promise<string>) | undefined;
   /* With a personal key: when to exchange it again */
   private renewAt = 0;
@@ -66,6 +68,7 @@ export class HttpClient {
     this.#key = options.key;
     this.timeout = options.timeout ?? 15_000;
     this._mode = options.mode ?? 'bearer';
+    this.language = options.language;
     this.onTokenExpired = options.onTokenExpired;
   }
 
@@ -157,6 +160,7 @@ export class HttpClient {
     if (this.#token !== undefined && /[^\x21-\x7e]/.test(this.#token)) throw new SdkError(SdkErrorCode.INVALID_TOKEN, 'The token has characters a token cannot have, a line break for example');
     const headers: Record<string, string> = {};
     if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (this.language) headers['Accept-Language'] = this.language;
     if (this._mode === 'bearer' && this.#token) headers['Authorization'] = `Bearer ${this.#token}`;
 
     try {

@@ -21,6 +21,8 @@ export interface FiaLiClientOptions {
   key?: string;
   /** Request timeout in ms (default: 15000) */
   timeout?: number;
+  /** The language you show to people, like `ru`: letters about what they do come in it (English and Russian for now) */
+  language?: string;
   /** Auth mode: 'bearer' (default) for server/mobile, 'cookie' for SPA */
   mode?: AuthMode;
   /**
@@ -65,6 +67,7 @@ export class FiaLiClient {
       ...(options.token !== undefined && { token: options.token }),
       ...(options.key !== undefined && { key: options.key }),
       ...(options.timeout !== undefined && { timeout: options.timeout }),
+      ...(options.language !== undefined && { language: options.language }),
       ...(options.onTokenExpired !== undefined && { onTokenExpired: options.onTokenExpired }),
     });
 

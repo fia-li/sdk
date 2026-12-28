@@ -249,7 +249,7 @@ export async function signIn(email: string, password: string, twoFactorCode?: st
 }
 ```
 
-Other client options are `baseUrl` (default `https://api.fia.li`), `siteUrl` (default `https://fia.li`, for links and notes; required for them if you change `baseUrl`), `token` and `timeout` (milliseconds, default 15000).
+Other client options are `baseUrl` (default `https://api.fia.li`), `siteUrl` (default `https://fia.li`, for links and notes; required for them if you change `baseUrl`), `token`, `timeout` (milliseconds, default 15000) and `language` (what your interface is shown in, like `ru`: letters caused by the request come in it, in English or Russian).
 
 ### A path without a method
 
@@ -303,7 +303,7 @@ const me = await client.request<{ email: string }>('GET', '/me');
 | `create({ targetUrl, slug?, title?, expiresAt? })` | Make a link; without `slug` the ending is random |
 | `update(id, { targetUrl?, title?, enabled?, expiresAt? })` | Change a link. The ending stays |
 | `delete(id)` | Delete a link |
-| `analytics(id)` | Clicks by day, referers and countries |
+| `analytics(id)` | People and clicks by day, sites they came from, countries and devices; robots apart |
 
 ### notes
 

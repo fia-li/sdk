@@ -102,6 +102,8 @@ export type {
   CreateLinkInput,
   UpdateLinkInput,
   LinkAnalytics,
+  LinkOpenings,
+  ListedLink,
 } from './links.js';
 
 export type {

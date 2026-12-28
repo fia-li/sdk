@@ -13,8 +13,15 @@ export interface Link {
   updatedAt: string;
 }
 
+/** A link in the list, with what happened to it while your plan keeps clicks */
+export interface ListedLink extends Link {
+  /** Without robots and link previews */
+  totalClicks: number;
+  visitors: number;
+}
+
 export interface LinkPage {
-  items: Link[];
+  items: ListedLink[];
   total: number;
   page: number;
   limit: number;
@@ -43,9 +50,20 @@ export interface LinkAnalytics {
   /** How many days of clicks your plan keeps; -1: all of them */
   retentionDays: number;
   since: string;
+  /** How many times people opened the link. Robots and link previews are counted apart */
   totalClicks: number;
-  clicksByDay: Array<{ date: string; total: number }>;
-  /** null: the browser did not say */
-  topReferers: Array<{ referer: string | null; total: number }>;
-  topCountries: Array<{ country: string; total: number }>;
+  /** How many different people. Told apart by network, browser and language, without cookies, so it is close but not exact */
+  visitors: number;
+  /** Previews in messengers, search engines, checks of the address */
+  robots: number;
+  clicksByDay: Array<{ date: string } & LinkOpenings>;
+  /** The site a person came from, like `https://t.co/`; null: the browser did not say */
+  topReferers: Array<{ referer: string | null } & LinkOpenings>;
+  topCountries: Array<{ country: string } & LinkOpenings>;
+  devices: Array<{ device: 'phone' | 'tablet' | 'computer' } & LinkOpenings>;
+}
+
+export interface LinkOpenings {
+  total: number;
+  visitors: number;
 }
