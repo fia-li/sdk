@@ -38,7 +38,7 @@
   mask: var(--_mask);
 }
 .fiali-button.fiali-button:hover {
-  background-image: linear-gradient(rgb(255 255 255 / 0.12) 0 0);
+  background-color: color-mix(in srgb, var(--fiali-back, var(--_back)), #fff 12%);
 }
 .fiali-button.fiali-button:focus-visible {
   outline: 3px solid #9d7bff;
@@ -53,7 +53,7 @@
   --_mask: none;
 }
 .fiali-button.fiali-button[data-theme='light']:hover {
-  background-image: linear-gradient(rgb(32 0 32 / 0.05) 0 0);
+  background-color: color-mix(in srgb, var(--fiali-back, var(--_back)), #200020 5%);
 }
 .fiali-button.fiali-button:is([data-theme='dark'], [data-theme='auto']) {
   --_back: #17111d;
@@ -91,25 +91,38 @@
   width: 100%;
 }
 
-/* The hare behind the button: its ears are always there, the rest comes out for a pointer or the keyboard */
+/*
+ * The hare behind the button: its ears are always there, the rest comes out for a pointer or the keyboard. How deep it sits is
+ * one length that both moves it and cuts it off at the edge of the button. A background would move by whole pixels, in jerks.
+ */
+@property --fiali-depth {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 39px;
+}
 .fiali-button[data-hare]::after {
+  --fiali-depth: 39px;
   content: '';
   position: absolute;
   right: 16px;
   bottom: 100%;
   width: 71px;
-  height: 56px;
-  background: url('hare.webp') 0 34px / 71px 56px no-repeat;
-  /* It hides slowly and not at once, so a pointer that runs in and out does not make it jump */
-  transition: background-position 0.5s cubic-bezier(0.5, 0, 0.2, 1) 0.35s;
+  height: 61px;
+  background: url('hare.webp') center / 100% 100%;
+  translate: 0 var(--fiali-depth);
+  clip-path: inset(0 0 var(--fiali-depth) 0);
   pointer-events: none;
+  /* It hides after a while and not at once, so a pointer that runs in and out does not make it jump */
+  transition: --fiali-depth 0.5s cubic-bezier(0.45, 0, 0.3, 1) 0.3s;
 }
 .fiali-button[data-hare]:is(:hover, :focus-visible)::after {
-  background-position-y: 1px;
-  transition: background-position 0.4s cubic-bezier(0.2, 0.9, 0.3, 1);
+  --fiali-depth: 3px;
+  /* A spring: a little too high, then back */
+  transition: --fiali-depth 0.6s
+    linear(0, 0.06 6%, 0.24 13%, 0.72 28%, 0.93 37%, 1.02 45%, 1.045 53%, 1.035 62%, 1.01 74%, 1 86%, 1);
 }
 @media (prefers-reduced-motion: reduce) {
   .fiali-button[data-hare]::after {
-    transition: none;
+    transition: none !important;
   }
 }
