@@ -250,6 +250,12 @@ describe('SDK Modules', () => {
       expect(req.body.forwardTo).toBe('new@b.c');
     });
 
+    it('listMaskDomains — GET /mail/domains', async () => {
+      mockFetch.mockImplementation(() => Promise.resolve(apiSuccess({ items: ['fia.li'] })));
+      expect((await client.mail.listMaskDomains()).items).toEqual(['fia.li']);
+      expect(lastCall().url).toBe('https://api.test/mail/domains');
+    });
+
     it('deleteMailbox — DELETE /mail/mailboxes/:id', async () => {
       await client.mail.deleteMailbox('mb-1');
       const req = lastCall();

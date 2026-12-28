@@ -25,7 +25,10 @@ export interface Filter {
 /* --- Input types --- */
 
 export interface CreateMailboxInput {
+  /* The part before the @ */
   mask: string;
+  /* One of `listMaskDomains()`, the first of them by default */
+  domain?: string;
   forwardTo: string;
   label?: string;
   enabled?: boolean;
@@ -65,7 +68,9 @@ export interface DomainToggle {
   mailboxId: string;
   domain: string;
   enabled: boolean;
+  /* Letters from this site, those that were stopped too */
   hitCount: number;
+  lastLetterAt: string | null;
   createdAt: string;
 }
 
@@ -89,6 +94,8 @@ export interface ForwardAddress {
   isAccountEmail: boolean;
   /* Masks that forward to this address */
   maskCount: number;
+  /* The letter with the link has not left us yet and will go by itself */
+  letterWaiting: boolean;
   /* Unconfirmed: masks stay paused until this moment, then they are switched off */
   pausedUntil: string | null;
   verifiedAt: string | null;

@@ -40,6 +40,11 @@ export class MailModule {
     return this.http.get<Mailbox>(`/mail/mailboxes/${segment(id)}`);
   }
 
+  /** Domains a new mask can be on, the usual one first */
+  async listMaskDomains(): Promise<ListResponse<string>> {
+    return this.http.get<ListResponse<string>>('/mail/domains');
+  }
+
   async createMailbox(input: CreateMailboxInput): Promise<Mailbox> {
     return this.http.post<Mailbox>('/mail/mailboxes', input);
   }
@@ -99,6 +104,7 @@ export class MailModule {
 
   /* --- Domain Toggles --- */
 
+  /** Sites that wrote to the mask, the latest first */
   async listDomainToggles(
     mailboxId: string,
     query?: ListDomainTogglesQuery,

@@ -330,13 +330,14 @@ The text is encrypted before it is sent, and the key exists only in the `link`: 
 |---|---|
 | `listMailboxes(query?)`, `getMailbox(id)` | Read masks |
 | `createMailbox(input)`, `updateMailbox(id, input)`, `deleteMailbox(id)` | Manage masks |
+| `listMaskDomains()` | Domains a new mask can be on, for `domain` in `createMailbox` |
 | `getMailboxStats(id, days?)` | Statistics, 30 days by default |
 | `getUsage()` | `{ forwards, replies, waiting, undelivered }`: letters to you and answers through masks today, how many wait to be sent, how many never arrived in 30 days |
 | `listForwardAddresses()`, `addForwardAddress(input)`, `deleteForwardAddress(id)` | Manage forwarding addresses |
 | `resendForwardAddressVerification(id)`, `confirmForwardAddress(token)` | Verify a forwarding address |
 | `listFilters(mailboxId)`, `createFilter(mailboxId, input)` | Filters of a mask |
 | `updateFilter(filterId, input)`, `deleteFilter(filterId)` | Change a filter |
-| `listDomainToggles(mailboxId, query?)`, `createDomainToggle(mailboxId, input)` | Sender domain toggles |
+| `listDomainToggles(mailboxId, query?)`, `createDomainToggle(mailboxId, input)` | Sites that write to a mask, the latest first, each with a switch |
 | `updateDomainToggle(mailboxId, toggleId, input)`, `deleteDomainToggle(mailboxId, toggleId)` | Change a toggle |
 
 ### billing
