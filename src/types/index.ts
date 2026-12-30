@@ -126,6 +126,7 @@ export type {
 export type {
   Service,
   ServiceCapability,
+  CapabilityWords,
   ManifestCapability,
   ServiceManifest,
   ServiceLimits,

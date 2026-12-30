@@ -263,13 +263,13 @@ describe('FiaLiClient', () => {
 
   describe('public endpoints', () => {
     it('getAnnouncement should call /public/announcement', async () => {
-      mockFetch.mockImplementation(() => Promise.resolve(apiSuccess({ enabled: false, text: '', type: 'info' })));
+      mockFetch.mockImplementation(() => Promise.resolve(apiSuccess({ enabled: false, text: '', textRu: '', type: 'info' })));
       const client = new FiaLiClient({ baseUrl: 'https://api.test' });
       const result = await client.getAnnouncement();
 
       const [url] = mockFetch.mock.calls[0] as [string];
       expect(url).toBe('https://api.test/public/announcement');
-      expect(result).toEqual({ enabled: false, text: '', type: 'info' });
+      expect(result).toEqual({ enabled: false, text: '', textRu: '', type: 'info' });
     });
 
     it('getLandingStats should call /public/landing-stats', async () => {

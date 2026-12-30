@@ -1,13 +1,23 @@
-export interface ManifestCapability {
+/** What people read about a limit, in one language */
+export interface CapabilityWords {
+  /** Up to 100 characters */
+  label: string;
+  /** Up to 300 characters */
+  description?: string;
+}
+
+/** `label` and `description` are in English, `ru` holds the same in Russian: fia.li speaks both */
+export interface ManifestCapability extends CapabilityWords {
   key: string;
   type: 'number' | 'boolean' | 'string';
-  label: string;
-  description?: string;
+  ru: CapabilityWords;
   /** For a plan that does not set it. Left out: 0, false or an empty string by `type` */
   defaultValue?: number | boolean | string;
 }
 
-export interface ServiceCapability extends ManifestCapability {
+export interface ServiceCapability extends Omit<ManifestCapability, 'ru'> {
+  /** Absent in services added before the second language was required */
+  ru?: CapabilityWords;
   defaultValue: number | boolean | string;
 }
 
@@ -26,6 +36,7 @@ export interface Service {
   slug: string;
   name: string;
   description: string | null;
+  descriptionRu: string | null;
   url: string;
   githubUrl: string | null;
   authorName: string;
@@ -40,7 +51,10 @@ export interface Service {
 export interface SubmissionInput {
   slug: string;
   name: string;
+  /** In English, 10-500 characters */
   description: string;
+  /** The same in Russian */
+  descriptionRu: string;
   url: string;
   githubUrl?: string;
   authorName: string;
@@ -73,7 +87,7 @@ export interface Submission extends Omit<SubmissionInput, 'githubUrl' | 'emailRe
 export interface SubmissionCheck {
   key: 'name' | 'address' | 'manifest' | 'owner' | 'signin';
   ok: boolean;
-  code?: 'taken' | 'reserved' | 'not_public' | 'unreachable' | 'wrong_slug' | 'bad_fields' | 'missing_code' | 'foreign_host';
+  code?: 'taken' | 'reserved' | 'not_public' | 'unreachable' | 'wrong_slug' | 'bad_fields' | 'one_language' | 'missing_code' | 'foreign_host';
   detail?: string;
 }
 

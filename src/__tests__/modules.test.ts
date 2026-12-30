@@ -170,12 +170,12 @@ describe('SDK Modules', () => {
     });
 
     it('verify — POST /auth/2fa/verify', async () => {
-      await client.auth.twoFactor.verify({ code: '123456', secret: 'JBSWY3DPEHPK3PXP' });
+      await client.auth.twoFactor.verify({ password: 'Correct-Horse-1', code: '123456', secret: 'JBSWY3DPEHPK3PXP' });
       const req = lastCall();
 
       expect(req.url).toBe('https://api.test/auth/2fa/verify');
       expect(req.method).toBe('POST');
-      expect(req.body).toEqual({ code: '123456', secret: 'JBSWY3DPEHPK3PXP' });
+      expect(req.body).toEqual({ password: 'Correct-Horse-1', code: '123456', secret: 'JBSWY3DPEHPK3PXP' });
     });
 
     it('disable — POST /auth/2fa/disable', async () => {

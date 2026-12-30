@@ -87,8 +87,8 @@ export const manifest: ServiceManifest = {
   name: 'Short Links',
   version: '1.0.0',
   capabilities: [
-    { key: 'maxLinks', type: 'number', label: 'Links per account', defaultValue: 10 },
-    { key: 'customAlias', type: 'boolean', label: 'Custom aliases', defaultValue: false },
+    { key: 'maxLinks', type: 'number', label: 'Links per account', ru: { label: 'Ссылок на человека' }, defaultValue: 10 },
+    { key: 'customAlias', type: 'boolean', label: 'Custom aliases', ru: { label: 'Свои адреса' }, defaultValue: false },
   ],
 };
 ```
@@ -97,6 +97,7 @@ Requirements for the manifest:
 
 - The URL is `https` on a domain name and the default port, answers with status 200 without redirects, within 10 seconds, with at most 64 KB.
 - `slug` equals the slug the service is registered under: 2-50 lowercase letters, digits and hyphens, not starting or ending with a hyphen.
+- fia.li is in English and Russian, so every limit is named in both: `label` and the optional `description` are in English, `ru` holds the same in Russian. A limit in one language is not accepted.
 - At most 50 capabilities. Each `key` is unique, starts with a letter and contains letters, digits and underscores (up to 64 characters).
 
 New services are reviewed before they go live. Send yours with your own Fia Li session:
@@ -114,6 +115,7 @@ export async function send(accessToken: string) {
     slug: 'short-links',
     name: 'Short Links',
     description: 'Shortens long links',
+    descriptionRu: 'Делает длинные ссылки короткими',
     url: 'https://links.example.com',
     authorName: 'Ann',
     redirectUris: ['https://links.example.com/callback'],

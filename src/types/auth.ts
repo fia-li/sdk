@@ -126,6 +126,8 @@ export interface TwoFactorSetupResponse {
 }
 
 export interface TwoFactorVerifyInput {
+  /** The password of the account: a session alone is not enough to turn 2FA on. */
+  password: string;
   secret: string;
   code: string;
 }
