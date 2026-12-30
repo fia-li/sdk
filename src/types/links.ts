@@ -10,6 +10,8 @@ export interface Link {
   targetUrl: string;
   title: string | null;
   enabled: boolean;
+  /** Closed by Fia Li: the site it leads to is on the lists of Spamhaus. Another target opens it again */
+  blocked: boolean;
   expiresAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -50,7 +52,7 @@ export interface UpdateLinkInput {
 }
 
 export interface LinkAnalytics {
-  redirect: Pick<Link, 'id' | 'slug' | 'shortUrl' | 'title' | 'targetUrl' | 'createdAt'>;
+  redirect: Pick<Link, 'id' | 'slug' | 'shortUrl' | 'title' | 'targetUrl' | 'blocked' | 'createdAt'>;
   /** How many days of clicks your plan keeps; -1: all of them */
   retentionDays: number;
   since: string;

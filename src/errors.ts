@@ -8,6 +8,7 @@ export const SdkErrorCode = {
   INTERNAL_ERROR: 1006,
   SERVICE_UNAVAILABLE: 1007,
   ACCOUNT_LOCKED: 1008,
+  ACCOUNT_FROZEN: 1009,
 
   /* Auth */
   USER_EXISTS: 2001,
@@ -139,6 +140,10 @@ export class SdkError extends Error {
 
   get isAccountLocked(): boolean {
     return this.code === SdkErrorCode.ACCOUNT_LOCKED;
+  }
+
+  get isAccountFrozen(): boolean {
+    return this.code === SdkErrorCode.ACCOUNT_FROZEN;
   }
 
   get isServiceUnavailable(): boolean {

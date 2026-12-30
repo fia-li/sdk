@@ -71,6 +71,9 @@ describe('SdkError', () => {
       expect(new SdkError(SdkErrorCode.RATE_LIMIT, 'x').isRateLimit).toBe(true);
     });
 
+    it('isAccountFrozen', () => {
+      expect(new SdkError(SdkErrorCode.ACCOUNT_FROZEN, 'x').isAccountFrozen).toBe(true);
+    });
     it('isAccountLocked', () => {
       expect(new SdkError(SdkErrorCode.ACCOUNT_LOCKED, 'x').isAccountLocked).toBe(true);
     });
