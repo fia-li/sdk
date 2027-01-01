@@ -8,6 +8,7 @@ import { OAuthModule } from './modules/oauth.js';
 import { ServicesModule } from './modules/services.js';
 import { LinksModule } from './modules/links.js';
 import { NotesModule } from './modules/notes.js';
+import { PayModule } from './modules/pay.js';
 import type { AnnouncementConfig, LandingStats } from './types/index.js';
 
 export interface FiaLiClientOptions {
@@ -54,6 +55,8 @@ export class FiaLiClient {
   readonly links: LinksModule;
   /** Notes that burn after reading */
   readonly notes: NotesModule;
+  /** Shops that take crypto, and the page of payment */
+  readonly pay: PayModule;
 
   constructor(options: FiaLiClientOptions = {}) {
     if (options.key !== undefined && (options.token !== undefined || options.onTokenExpired || options.mode === 'cookie')) {
@@ -79,6 +82,7 @@ export class FiaLiClient {
     this.services = new ServicesModule(this.http);
     this.links = new LinksModule(this.http);
     this.notes = new NotesModule(this.http);
+    this.pay = new PayModule(this.http);
   }
 
   /** Current auth mode */

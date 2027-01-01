@@ -79,6 +79,17 @@ export const SdkErrorCode = {
   SUBMISSION_CHANGED: 7008,
   SUBMISSION_CLOSED: 7009,
   SUBMISSION_LIMIT: 7010,
+
+  /* Payments of shops */
+  PAY_SHOP_NOT_FOUND: 8001,
+  PAY_INVOICE_NOT_FOUND: 8002,
+  PAY_ORDER_TAKEN: 8003,
+  PAY_SHOPS_CLOSED: 8004,
+  PAY_SHOP_LIMIT: 8005,
+  PAY_SHOP_OFF: 8006,
+  PAY_INVOICE_CLOSED: 8007,
+  PAY_NO_PRICE: 8008,
+  PAY_SHOP_BUSY: 8009,
 } as const;
 
 export type SdkErrorCodeValue = (typeof SdkErrorCode)[keyof typeof SdkErrorCode];

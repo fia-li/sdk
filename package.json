@@ -1,8 +1,8 @@
 {
   "name": "@fia-li/sdk",
-  "version": "2.8.0",
+  "version": "2.9.0",
   "description": "Typed API client for Fia Li: sign-in for your app, email masks, short links and notes",
-  "keywords": ["fia-li", "oauth2", "pkce", "sign-in", "email-masks", "short-links", "api-client", "typescript"],
+  "keywords": ["fia-li", "oauth2", "pkce", "sign-in", "email-masks", "short-links", "crypto-payments", "api-client", "typescript"],
   "homepage": "https://fia.li/docs",
   "repository": { "type": "git", "url": "git+https://github.com/fia-li/sdk.git" },
   "license": "MIT",

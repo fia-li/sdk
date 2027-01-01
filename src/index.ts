@@ -11,6 +11,10 @@ export type { Login, LoginOptions, LoginResult, LoginUser } from './login.js';
 export { createSignIn } from './sign-in.js';
 export type { CreateSignInOptions, SignIn } from './sign-in.js';
 
+/* Payments of a shop (server side) */
+export { createPayments } from './payments.js';
+export type { Payments, PaymentsOptions, WebhookHeaders } from './payments.js';
+
 /* Token verification (server side) */
 export { verifyToken } from './verify-token.js';
 export type { VerifyTokenOptions, VerifiedToken } from './verify-token.js';
@@ -31,6 +35,7 @@ export { OAuthModule } from './modules/oauth.js';
 export { ServicesModule } from './modules/services.js';
 export { LinksModule } from './modules/links.js';
 export { NotesModule } from './modules/notes.js';
+export { PayModule } from './modules/pay.js';
 
 /* Utils */
 export { isRequiresTwoFactor, isEmailNotVerified } from './utils/index.js';

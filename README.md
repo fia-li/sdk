@@ -182,6 +182,78 @@ export async function authenticate(accessToken: string) {
 
 The check is local, so a token the user has revoked stays valid here until it expires, up to 15 minutes. When you need the current state, call `getUserInfo()` with that token; it fails for a revoked one.
 
+## Take payments in USDT and Toncoin
+
+For a shop made in the account on fia.li, under "Payments". The money goes straight to the wallet of its owner. Fia Li finds the transfer by its comment and tells your server.
+
+```typescript
+import { createPayments, type Invoice, type PayEvent } from '@fia-li/sdk';
+
+const payments = createPayments({ key: process.env.FIALI_PAY_KEY! });
+
+/** In your database. `tries` is how many invoices it has had */
+interface Order {
+  id: string;
+  title: string;
+  cents: number;
+  tries: number;
+}
+
+/** The invoice to send the buyer to: its `url` is the page of payment */
+export async function invoiceFor(order: Order, save: (order: Order) => Promise<void>) {
+  /* One that has run out stays so for ever, so every try has its own number: `1042-1`, `1042-2` */
+  /* Up to the first free number: with a stolen key some may have been taken ahead */
+  const all: (Invoice | undefined)[] = [];
+  do {
+    all.push(await payments.findInvoice(`${order.id}-${all.length + 1}`));
+  } while (all.length < order.tries || all.at(-1));
+  /* One for another sum is not about this order: its price has changed, or somebody else has issued it */
+  const ours = all.filter((one) => one?.cents === order.cents);
+  /* Late money may have come for an old one, and a new one for the whole sum would take too much. On the page of a
+     cancelled one nobody can pay */
+  const known =
+    ours.find((one) => one?.status === 'paid') ??
+    ours.find((one) => one?.received && one.status !== 'cancelled') ??
+    ours.find((one) => one?.status === 'open' && Date.parse(one.expiresAt) > Date.now());
+  if (known) return known;
+
+  /* Saved before the request, because its answer may be lost. A number that made no invoice is taken again */
+  const tries = all.length;
+  await save({ ...order, tries });
+  return payments.createInvoice({ orderId: `${order.id}-${tries}`, title: order.title, cents: order.cents });
+}
+
+type PaidInvoice = PayEvent['data']['invoice'];
+
+/** `markPaid` may be called twice for one invoice, and for an old one after a new one was issued */
+export async function webhook(
+  request: Request,
+  find: (orderId: string) => Promise<Order | undefined>,
+  markPaid: (order: Order, invoice: PaidInvoice) => Promise<void>,
+) {
+  const event = await payments.verifyWebhook(await request.text(), request.headers, process.env.FIALI_PAY_SECRET!);
+  if (!event) return new Response(null, { status: 401 });
+  if (event.kind !== 'invoice.paid') return new Response();
+
+  const { invoice } = event.data;
+  const order = await find(invoice.orderId.replace(/-\d+$/, ''));
+  /* With a stolen key an invoice for one cent can be issued under the number of a dear order */
+  if (order && invoice.cents !== order.cents) console.error(`Look into ${invoice.orderId}: paid ${invoice.cents} cents, the price is ${order.cents}`);
+  else if (order) await markPaid(order, invoice);
+  return new Response();
+}
+```
+
+| Method | Purpose |
+|---|---|
+| `createInvoice({ orderId, title, cents, returnUrl?, minutes? })` | An invoice in cents of a dollar; send the buyer to its `url`. The same `orderId` gives the same invoice, even one that has run out; another sum for it is refused with `PAY_ORDER_TAKEN` |
+| `getInvoice(id)`, `findInvoice(orderId)` | One invoice; `findInvoice` gives `undefined` for an unknown order |
+| `cancelInvoice(id)` | Cancel an open invoice nothing has come for |
+| `events(after?, limit?)` | What happened after the event with this `seq`, for webhooks that did not reach you |
+| `verifyWebhook(body, headers, secret)` | The event, or `undefined` when the signature is wrong or the time is more than 5 minutes off. `body` is the text or the bytes as they came, before `JSON.parse` |
+
+An invoice that has run out can still become paid, and if a newer one is paid too, the order is paid twice. A whole server, states, partial payments and limits are [in the docs](https://fia.li/docs/payments).
+
 ## Use the API
 
 These modes are for calls made with a user's own Fia Li session. An OAuth app's access token is limited to `oauth.getUserInfo()`.
@@ -355,6 +427,22 @@ The text is encrypted before it is sent, and the key exists only in the `link`: 
 | `getCrypto()` | Your TON address, balance and what is left to pay |
 | `setCryptoPlan(planSlug)` | Choose the plan paid from the balance in USDT or Toncoin; `null` stops |
 
+### pay
+
+Shops of a person, for their own session. The server of a shop uses `createPayments` instead.
+
+| Method | Purpose |
+|---|---|
+| `listShops()`, `getShop(id)` | Your shops and whether you may make one (`open`); one shop with its keys |
+| `createShop({ name, site, wallet, webhookUrl? })` | A shop with its first `key` and `webhookSecret`, both shown once |
+| `updateShop(id, input)`, `deleteShop(id)` | Change, switch off (`status: 'off'`) or delete; `PAY_SHOP_BUSY` while it has open invoices |
+| `createKey(shopId, name)`, `revokeKey(shopId, keyId)` | Keys of a shop, up to 5 |
+| `renewWebhookSecret(shopId)`, `testWebhook(shopId)` | A new secret; a `ping` to your address and what came back |
+| `listInvoices(shopId, { status?, before?, limit? })`, `getInvoice(shopId, invoiceId)` | Invoices, newest first; one with its payments and webhooks |
+| `createInvoice(shopId, input)`, `cancelInvoice(shopId, invoiceId)` | Issue one by hand, cancel one |
+| `cancelOpenInvoices(shopId, { since?, partly? })` | After a theft: cancel the open ones that are paid to another wallet than the shop has now (`openElsewhere` in `getShop` counts them). `since` adds all issued from that time on, `partly` those on another wallet that a part has come for (`partlyElsewhere`). Returns how many |
+| `getCheckout(invoiceId)`, `getQuote(invoiceId, coin)` | What the page of payment shows. No sign-in |
+
 ### services
 
 | Method | Purpose |
@@ -430,6 +518,7 @@ bun add @fia-li/sdk
 | Кнопка «Войти через Fia Li» с пустой папки | [Быстрый старт](https://fia.li/ru/docs/quickstart) |
 | Все методы, режимы клиента и ошибки | [SDK](https://fia.li/ru/docs/sdk) |
 | Проверка токена на своём сервере | [Проверка токена](https://fia.li/ru/docs/verify-tokens) |
+| Оплата в USDT и Toncoin на своём сайте | [Приём оплаты](https://fia.li/ru/docs/payments) |
 | Свой сервис и лимиты по тарифам | [Лимиты и манифест](https://fia.li/ru/docs/limits) |
 
 Личный ключ для своих скриптов:
