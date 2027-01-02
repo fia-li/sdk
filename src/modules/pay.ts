@@ -6,11 +6,15 @@ import type {
   CreatedShop,
   CreatedShopKey,
   CreateShopInput,
+  CustomerAddressDetails,
+  CustomerAddressPage,
   Invoice,
   InvoiceDetails,
   InvoicePage,
   IssueInvoiceInput,
+  ListAddressesQuery,
   ListInvoicesQuery,
+  OtherToken,
   PayCoin,
   Quote,
   Shop,
@@ -38,7 +42,7 @@ export class PayModule {
     return this.http.get<ShopDetails>(this.shop(id));
   }
 
-  /** Another wallet is for new invoices: those already issued are paid to the old one */
+  /** Another wallet is for new invoices and new addresses of customers: those there are already go on leading to the old one */
   async updateShop(id: string, input: UpdateShopInput): Promise<Shop> {
     return this.http.patch<Shop>(this.shop(id), input);
   }
@@ -76,7 +80,7 @@ export class PayModule {
     return this.http.post<Invoice>(`${this.shop(shopId)}/invoices`, input);
   }
 
-  /** With its payments and with what your server was told about it */
+  /** With its payments, where they have gone, and what your server was told about it */
   async getInvoice(shopId: string, invoiceId: string): Promise<InvoiceDetails> {
     return this.http.get<InvoiceDetails>(this.invoice(shopId, invoiceId));
   }
@@ -101,12 +105,31 @@ export class PayModule {
     }
   }
 
-  /** What the page of payment shows (no auth required) */
-  async getCheckout(invoiceId: string): Promise<Checkout> {
-    return this.http.get<Checkout>(`/pay/checkout/${segment(invoiceId)}`);
+  /** Addresses of customers, newest first */
+  async listAddresses(shopId: string, query?: ListAddressesQuery): Promise<CustomerAddressPage> {
+    return this.http.get<CustomerAddressPage>(`${this.shop(shopId)}/addresses`, { ...query });
   }
 
-  /** The sum in a coin, the address and the comment (no auth required). While the last price holds, it comes back */
+  /** With its payments, where they have gone, and what your server was told about it */
+  async getAddress(shopId: string, addressId: string): Promise<CustomerAddressDetails> {
+    return this.http.get<CustomerAddressDetails>(this.address(shopId, addressId));
+  }
+
+  /**
+   * A token sent by mistake that is neither USDT nor Toncoin, and a link to take it out. `token` is the address of its contract,
+   * `addressId` is the id of an address or of an invoice. `null`: there is none of it
+   */
+  async findOtherToken(shopId: string, addressId: string, token: string): Promise<OtherToken | null> {
+    const { found } = await this.http.post<{ found: OtherToken | null }>(`${this.address(shopId, addressId)}/other-token`, { token });
+    return found;
+  }
+
+  /** What the page of payment shows, by the id of an invoice or of a customer's address (no auth required) */
+  async getCheckout(id: string): Promise<Checkout> {
+    return this.http.get<Checkout>(`/pay/checkout/${segment(id)}`);
+  }
+
+  /** The sum in a coin and the address to pay to (no auth required). While the last price holds, it comes back */
   async getQuote(invoiceId: string, coin: PayCoin): Promise<Quote> {
     return this.http.post<Quote>(`/pay/checkout/${segment(invoiceId)}/quote`, { coin });
   }
@@ -117,5 +140,9 @@ export class PayModule {
 
   private invoice(shopId: string, id: string): string {
     return `${this.shop(shopId)}/invoices/${segment(id)}`;
+  }
+
+  private address(shopId: string, id: string): string {
+    return `${this.shop(shopId)}/addresses/${segment(id)}`;
   }
 }

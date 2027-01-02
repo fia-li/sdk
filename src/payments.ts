@@ -1,11 +1,11 @@
 /*
- * Crypto payments for the server of a shop: invoices, what happened to them, and the check of a webhook.
+ * Crypto payments for the server of a shop: invoices, addresses of customers, what happened to them, and the check of a webhook.
  * The key belongs to a shop and not to a person, so it is not a mode of FiaLiClient.
  */
 import { segment } from './encoding.js';
 import { SdkError, SdkErrorCode } from './errors.js';
 import { HttpClient } from './http.js';
-import type { CreateInvoiceInput, Invoice, PayEvent, PayPing } from './types/index.js';
+import type { CreateInvoiceInput, CustomerAddress, CustomerAddressWithPayments, Invoice, PayEvent, PayPing } from './types/index.js';
 
 /* Either way: a clock that is behind is as good as an old letter */
 const WEBHOOK_SECONDS = 5 * 60;
@@ -34,6 +34,13 @@ export interface Payments {
   findInvoice(orderId: string): Promise<Invoice | undefined>;
   /** Only an open one that nothing has come for */
   cancelInvoice(id: string): Promise<Invoice>;
+  /**
+   * The address of a customer for any number of payments of any sum. The same `customerId` gives the same address until the wallet of
+   * the shop is changed, so ask every time and do not keep it. Take an id that never passes to somebody else, and not a login
+   */
+  customerAddress(customerId: string): Promise<CustomerAddress>;
+  /** By the `id` of the address, with its payments */
+  getAddress(id: string): Promise<CustomerAddressWithPayments>;
   /** What happened after the event `after`, in order. For webhooks that did not reach you: keep the last `seq` */
   events(after?: number, limit?: number): Promise<PayEvent[]>;
   /**
@@ -51,6 +58,7 @@ export function createPayments(options: PaymentsOptions): Payments {
     ...(options.timeout !== undefined && { timeout: options.timeout }),
   });
   const invoices = '/pay/v1/invoices';
+  const addresses = '/pay/v1/addresses';
 
   return {
     createInvoice: (input) => http.post<Invoice>(invoices, input),
@@ -60,6 +68,8 @@ export function createPayments(options: PaymentsOptions): Payments {
       return items[0];
     },
     cancelInvoice: async (id) => http.post<Invoice>(`${invoices}/${segment(id)}/cancel`),
+    customerAddress: (customerId) => http.post<CustomerAddress>(addresses, { customerId }),
+    getAddress: async (id) => http.get<CustomerAddressWithPayments>(`${addresses}/${segment(id)}`),
     async events(after, limit) {
       const { items } = await http.get<{ items: PayEvent[] }>('/pay/v1/events', { after, limit });
       return items;

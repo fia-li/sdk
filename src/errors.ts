@@ -90,6 +90,7 @@ export const SdkErrorCode = {
   PAY_INVOICE_CLOSED: 8007,
   PAY_NO_PRICE: 8008,
   PAY_SHOP_BUSY: 8009,
+  PAY_ADDRESS_NOT_FOUND: 8010,
 } as const;
 
 export type SdkErrorCodeValue = (typeof SdkErrorCode)[keyof typeof SdkErrorCode];

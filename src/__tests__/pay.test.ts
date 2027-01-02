@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto';
 import { FiaLiClient } from '../client';
 import { SdkError, SdkErrorCode } from '../errors';
 import { createPayments } from '../payments';
-import type { PayEvent } from '../types';
+import type { PayEvent, PayPing } from '../types';
 
 const originalFetch = globalThis.fetch;
 interface Seen { method: string; url: string; body: unknown; auth: string | undefined }
@@ -44,6 +44,9 @@ describe('client.pay', () => {
     await fia.pay.createInvoice('s', { title: 'Coffee', cents: 1999 });
     await fia.pay.getInvoice('s', 'i');
     await fia.pay.cancelInvoice('s', 'i');
+    await fia.pay.listAddresses('s');
+    await fia.pay.listAddresses('s', { search: 'anna 1', before: '2027-01-01T00:00:00.000Z', limit: 50 });
+    await fia.pay.getAddress('s', 'a');
     await fia.pay.getCheckout('i');
     await fia.pay.getQuote('i', 'USDT');
     expect(asked()).toEqual([
@@ -60,9 +63,37 @@ describe('client.pay', () => {
       ['POST', '/pay/shops/s/invoices', { title: 'Coffee', cents: 1999 }],
       ['GET', '/pay/shops/s/invoices/i', undefined],
       ['POST', '/pay/shops/s/invoices/i/cancel', undefined],
+      ['GET', '/pay/shops/s/addresses', undefined],
+      ['GET', '/pay/shops/s/addresses?search=anna+1&before=2027-01-01T00%3A00%3A00.000Z&limit=50', undefined],
+      ['GET', '/pay/shops/s/addresses/a', undefined],
       ['GET', '/pay/checkout/i', undefined],
       ['POST', '/pay/checkout/i/quote', { coin: 'USDT' }],
     ]);
+  });
+
+  it('finds another token on an address, or says that there is none', async () => {
+    const found = { amount: '5000000000', link: 'ton://transfer/UQaddress?amount=100000000&init=a&bin=b' };
+    answer = () => Response.json({ status: 1, data: { found } });
+    expect(await fia.pay.findOtherToken('s', 'a', 'EQtoken')).toEqual(found);
+    answer = () => Response.json({ status: 1, data: { found: null } });
+    expect(await fia.pay.findOtherToken('s', 'a', 'EQtoken')).toBeNull();
+    expect(asked()).toEqual(Array(2).fill(['POST', '/pay/shops/s/addresses/a/other-token', { token: 'EQtoken' }]));
+  });
+
+  it('the page of an invoice and the page of an address are told apart by kind', async () => {
+    const shop = { name: 'Beans', site: 'https://beans.example' };
+    answer = ({ url }) => Response.json({
+      status: 1,
+      data: url.endsWith('/a')
+        ? { kind: 'address', id: 'a', shop, accepts: false, address: null, ways: [], payments: [] }
+        : { kind: 'invoice', id: 'i', shop, accepts: true, title: 'Coffee', quotes: [{ address: 'UQaddress' }] },
+    });
+    const places = [];
+    for (const id of ['i', 'a']) {
+      const page = await fia.pay.getCheckout(id);
+      places.push(page.kind === 'invoice' ? page.quotes[0]?.address : page.address);
+    }
+    expect(places).toEqual(['UQaddress', null]);
   });
 
   it('cancels open invoices in pieces until there are no more, and counts them', async () => {
@@ -100,6 +131,8 @@ describe('client.pay', () => {
       await expect(fia.pay.cancelInvoice('s', bad)).rejects.toBeInstanceOf(SdkError);
       await expect(fia.pay.getQuote(bad, 'TON')).rejects.toBeInstanceOf(SdkError);
       await expect(fia.pay.cancelOpenInvoices(bad)).rejects.toBeInstanceOf(SdkError);
+      await expect(fia.pay.getAddress('s', bad)).rejects.toBeInstanceOf(SdkError);
+      await expect(fia.pay.findOtherToken('s', bad, 'EQtoken')).rejects.toBeInstanceOf(SdkError);
     }
     await fia.pay.getCheckout('a/../b');
     expect(asked()).toEqual([['GET', '/pay/checkout/a%2F..%2Fb', undefined]]);
@@ -121,6 +154,8 @@ describe('createPayments', () => {
     await payments.getInvoice('i');
     expect(await payments.findInvoice('10 42&x=1')).toMatchObject({ id: 'i' });
     await payments.cancelInvoice('i');
+    await payments.customerAddress('anna/1');
+    await payments.getAddress('a');
     await payments.events(41);
     await payments.events(0, 10);
     expect(asked()).toEqual([
@@ -128,6 +163,8 @@ describe('createPayments', () => {
       ['GET', '/pay/v1/invoices/i', undefined],
       ['GET', '/pay/v1/invoices?orderId=10+42%26x%3D1', undefined],
       ['POST', '/pay/v1/invoices/i/cancel', undefined],
+      ['POST', '/pay/v1/addresses', { customerId: 'anna/1' }],
+      ['GET', '/pay/v1/addresses/a', undefined],
       ['GET', '/pay/v1/events?after=41', undefined],
       ['GET', '/pay/v1/events?after=0&limit=10', undefined],
     ]);
@@ -148,6 +185,13 @@ describe('createPayments', () => {
     seen = [];
     answer = () => Response.json({ status: 0, error: { code: 1001, message: 'Unauthorized' } }, { status: 401 });
     await expect(payments.getInvoice('i')).rejects.toMatchObject({ httpStatus: 401 });
+    expect(seen).toHaveLength(1);
+  });
+
+  it('an unknown address is refused with its own code, and an id cannot climb to another path', async () => {
+    answer = () => Response.json({ status: 0, error: { code: 8010, message: 'Address not found' } }, { status: 404 });
+    await expect(payments.getAddress('a')).rejects.toMatchObject({ code: SdkErrorCode.PAY_ADDRESS_NOT_FOUND, httpStatus: 404 });
+    await expect(payments.getAddress('..')).rejects.toBeInstanceOf(SdkError);
     expect(seen).toHaveLength(1);
   });
 
@@ -182,6 +226,33 @@ describe('verifyWebhook', () => {
     const capital = { 'X-Fia-Time': String(NOW), 'X-Fia-Signature': signature.toUpperCase() };
     for (const given of [headers(signature), node, capital]) expect(await verifyWebhook(body, given, SECRET)).toMatchObject(event);
     expect(await verifyWebhook(Buffer.from(body), node, SECRET)).toMatchObject(event);
+  });
+
+  it('a balance grows only by what came to the wallet of the shop, and another wallet is named', async () => {
+    const common = { seq: 8, createdAt: '2027-01-01T00:00:00.000Z' };
+    const payment = { coin: 'TON', amount: '1500000000', decimals: 9, cents: 300, txHash: 'hash' } as const;
+    const address = { id: 'a', customerId: 'anna', received: 900 };
+    const invoice = { id: 'i', orderId: '1042', status: 'expired', cents: 300, received: 300 } as const;
+    const events: PayEvent[] = [
+      { ...common, kind: 'address.paid', data: { address, payment } },
+      { ...common, kind: 'address.paid_elsewhere', data: { address, payment: { ...payment, wallet: 'UQold' } } },
+      { ...common, kind: 'invoice.paid_elsewhere', data: { invoice, payment: { ...payment, wallet: 'UQold' } } },
+    ];
+    /* @ts-expect-error: an event of this kind always names the wallet */
+    const nameless: PayEvent = { ...common, kind: 'address.paid_elsewhere', data: { address, payment } };
+    expect(nameless.kind).toBe('address.paid_elsewhere');
+
+    const told = (event: PayEvent | PayPing | undefined) => {
+      if (event?.kind === 'address.paid') return [event.data.address.customerId, event.data.payment.cents];
+      if (event?.kind === 'address.paid_elsewhere' || event?.kind === 'invoice.paid_elsewhere') return event.data.payment.wallet;
+      return undefined;
+    };
+    const heard = [];
+    for (const one of events) {
+      const text = JSON.stringify(one);
+      heard.push(told(await verifyWebhook(text, headers(sign(text)), SECRET)));
+    }
+    expect(heard).toEqual([['anna', 300], 'UQold', 'UQold']);
   });
 
   it('refuses what was changed, signed with another secret or not signed at all', async () => {

@@ -6,7 +6,7 @@
 ![Dependencies](https://img.shields.io/badge/dependencies-0-3da639)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3da639)](LICENSE)
 
-🇬🇧 [English](#english) · 🇷🇺 [Русский](#русский)
+[English](#english) | [Русский](#русский)
 
 ---
 
@@ -184,10 +184,10 @@ The check is local, so a token the user has revoked stays valid here until it ex
 
 ## Take payments in USDT and Toncoin
 
-For a shop made in the account on fia.li, under "Payments". The money goes straight to the wallet of its owner. Fia Li finds the transfer by its comment and tells your server.
+For a shop made in the account on fia.li, under "Payments". Every invoice has an address of its own: a small contract that can only pass the money on to the wallet of the shop. Fia Li sees the payment and tells your server.
 
 ```typescript
-import { createPayments, type Invoice, type PayEvent } from '@fia-li/sdk';
+import { createPayments, type Invoice, type InvoiceEvent } from '@fia-li/sdk';
 
 const payments = createPayments({ key: process.env.FIALI_PAY_KEY! });
 
@@ -223,7 +223,7 @@ export async function invoiceFor(order: Order, save: (order: Order) => Promise<v
   return payments.createInvoice({ orderId: `${order.id}-${tries}`, title: order.title, cents: order.cents });
 }
 
-type PaidInvoice = PayEvent['data']['invoice'];
+type PaidInvoice = InvoiceEvent['data']['invoice'];
 
 /** `markPaid` may be called twice for one invoice, and for an old one after a new one was issued */
 export async function webhook(
@@ -233,14 +233,43 @@ export async function webhook(
 ) {
   const event = await payments.verifyWebhook(await request.text(), request.headers, process.env.FIALI_PAY_SECRET!);
   if (!event) return new Response(null, { status: 401 });
+  /* A cancelled or expired invoice that leads to a wallet the shop has no more: lost, or a thief's. Nothing is handed over by itself */
+  if (event.kind === 'invoice.paid_elsewhere') console.error(`Look into ${event.data.invoice.orderId}: the money went to ${event.data.payment.wallet}`);
   if (event.kind !== 'invoice.paid') return new Response();
 
   const { invoice } = event.data;
   const order = await find(invoice.orderId.replace(/-\d+$/, ''));
-  /* With a stolen key an invoice for one cent can be issued under the number of a dear order */
+  /* With a stolen key an invoice for ten cents can be issued under the number of a dear order */
   if (order && invoice.cents !== order.cents) console.error(`Look into ${invoice.orderId}: paid ${invoice.cents} cents, the price is ${order.cents}`);
   else if (order) await markPaid(order, invoice);
   return new Response();
+}
+```
+
+To top up a balance, give every customer a permanent address. Any sum may come to it, any number of times:
+
+```typescript
+import { createPayments, type PayEvent, type PayPing } from '@fia-li/sdk';
+
+const payments = createPayments({ key: process.env.FIALI_PAY_KEY! });
+
+/** The page to send the customer to. Ask every time: after a change of the wallet there is a new address */
+export async function topUpPage(customerId: string) {
+  const { url } = await payments.customerAddress(customerId);
+  return url;
+}
+
+/** For the event from `verifyWebhook`. `credit` adds the cents and saves `seq` in one transaction, and does nothing for a `seq` it has */
+export async function topUp(event: PayEvent | PayPing, credit: (customerId: string, cents: number, seq: number) => Promise<void>) {
+  if (event.kind === 'address.paid') {
+    const { address, payment } = event.data;
+    await credit(address.customerId, payment.cents, event.seq);
+  }
+  /* The address leads to a wallet the shop has no more. A thief could pay himself there and get a balance for it */
+  if (event.kind === 'address.paid_elsewhere') {
+    const { address, payment } = event.data;
+    console.error(`Look into ${address.customerId}: ${payment.cents} cents went to ${payment.wallet}`);
+  }
 }
 ```
 
@@ -249,6 +278,8 @@ export async function webhook(
 | `createInvoice({ orderId, title, cents, returnUrl?, minutes? })` | An invoice in cents of a dollar; send the buyer to its `url`. The same `orderId` gives the same invoice, even one that has run out; another sum for it is refused with `PAY_ORDER_TAKEN` |
 | `getInvoice(id)`, `findInvoice(orderId)` | One invoice; `findInvoice` gives `undefined` for an unknown order |
 | `cancelInvoice(id)` | Cancel an open invoice nothing has come for |
+| `customerAddress(customerId)` | The address of a customer, the same until the wallet of the shop is changed. Take an id that never passes to somebody else |
+| `getAddress(id)` | That address with its last 100 payments; `current: false` when it leads to a wallet the shop had before |
 | `events(after?, limit?)` | What happened after the event with this `seq`, for webhooks that did not reach you |
 | `verifyWebhook(body, headers, secret)` | The event, or `undefined` when the signature is wrong or the time is more than 5 minutes off. `body` is the text or the bytes as they came, before `JSON.parse` |
 
@@ -438,10 +469,13 @@ Shops of a person, for their own session. The server of a shop uses `createPayme
 | `updateShop(id, input)`, `deleteShop(id)` | Change, switch off (`status: 'off'`) or delete; `PAY_SHOP_BUSY` while it has open invoices |
 | `createKey(shopId, name)`, `revokeKey(shopId, keyId)` | Keys of a shop, up to 5 |
 | `renewWebhookSecret(shopId)`, `testWebhook(shopId)` | A new secret; a `ping` to your address and what came back |
-| `listInvoices(shopId, { status?, before?, limit? })`, `getInvoice(shopId, invoiceId)` | Invoices, newest first; one with its payments and webhooks |
+| `listInvoices(shopId, { status?, before?, limit? })`, `getInvoice(shopId, invoiceId)` | Invoices, newest first; one with its address, payments, where they have gone (`passes`), what waits (`stuck`) and webhooks |
 | `createInvoice(shopId, input)`, `cancelInvoice(shopId, invoiceId)` | Issue one by hand, cancel one |
 | `cancelOpenInvoices(shopId, { since?, partly? })` | After a theft: cancel the open ones that are paid to another wallet than the shop has now (`openElsewhere` in `getShop` counts them). `since` adds all issued from that time on, `partly` those on another wallet that a part has come for (`partlyElsewhere`). Returns how many |
-| `getCheckout(invoiceId)`, `getQuote(invoiceId, coin)` | What the page of payment shows. No sign-in |
+| `listAddresses(shopId, { search?, before?, limit? })`, `getAddress(shopId, addressId)` | Addresses of customers, newest first; one with the same details as an invoice |
+| `findOtherToken(shopId, addressId, token)` | Another token sent to an address or an invoice by mistake: `{ amount, link }`, where `link` takes it out with your wallet, or `null` |
+| `getCheckout(id)` | What the page of payment shows: `kind` is `invoice` or `address`. No sign-in |
+| `getQuote(invoiceId, coin)` | The price of an invoice in a coin and the address to pay to. No sign-in |
 
 ### services
 
@@ -515,10 +549,10 @@ bun add @fia-li/sdk
 
 | Что нужно | Где читать |
 |---|---|
-| Кнопка «Войти через Fia Li» с пустой папки | [Быстрый старт](https://fia.li/ru/docs/quickstart) |
+| Кнопка "Войти через Fia Li" с пустой папки | [Быстрый старт](https://fia.li/ru/docs/quickstart) |
 | Все методы, режимы клиента и ошибки | [SDK](https://fia.li/ru/docs/sdk) |
 | Проверка токена на своём сервере | [Проверка токена](https://fia.li/ru/docs/verify-tokens) |
-| Оплата в USDT и Toncoin на своём сайте | [Приём оплаты](https://fia.li/ru/docs/payments) |
+| Оплата заказов и пополнение баланса в USDT и Toncoin | [Приём оплаты](https://fia.li/ru/docs/payments) |
 | Свой сервис и лимиты по тарифам | [Лимиты и манифест](https://fia.li/ru/docs/limits) |
 
 Личный ключ для своих скриптов:
@@ -534,7 +568,7 @@ const { link } = await client.notes.create('Ключ под горшком', { t
 
 Записка шифруется до отправки, а ключ есть только в ссылке: Fia Li прочитать её не может.
 
-Репозиторий — зеркало папки пакета из нашего основного репозитория. Issues и pull requests принимаем здесь и переносим к себе. Про дыры в безопасности пиши через [SECURITY.md](SECURITY.md).
+Этот репозиторий повторяет папку пакета из нашего основного репозитория. Issues и pull requests принимаем здесь и переносим к себе. Про дыры в безопасности пиши через [SECURITY.md](SECURITY.md).
 
 ---
 
